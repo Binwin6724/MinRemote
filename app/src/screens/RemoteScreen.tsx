@@ -74,6 +74,9 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
   latchedRef.current = latched;
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [inputVal, setInputVal] = useState(SEED);
+  // What was typed, echoed on the trackpad. Enter starts a fresh line.
+  const [echo, setEcho] = useState('');
+  const pushEcho = (fn: (cur: string) => string) => setEcho((cur) => fn(cur).slice(-80));
 
   useEffect(() => {
     const offS = conn.onStatus((s) => {
@@ -126,15 +129,20 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
   const onChangeText = (text: string) => {
     if (text.length < SEED.length) {
       // deleted part of the seed → Backspace
-      for (let i = 0; i < SEED.length - text.length; i++) conn.key('backspace', takeMods());
+      const n = SEED.length - text.length;
+      for (let i = 0; i < n; i++) conn.key('backspace', takeMods());
+      pushEcho((cur) => Array.from(cur).slice(0, -n).join('')); // Array.from keeps emoji whole
     } else {
       const typed = text.replace(/​/g, '');
       if (typed) {
         const mods = takeMods().filter((m) => m !== 'shift' || typed.length > 1);
         if (mods.length && typed.length === 1 && /^[a-z0-9]$/i.test(typed)) {
           conn.key(typed.toLowerCase(), mods); // e.g. Ctrl latched + "c" → Ctrl+C
+          const label = mods.map((m) => (m === 'win' ? 'Win' : m[0].toUpperCase() + m.slice(1))).join('+');
+          setEcho(`${label}+${typed.toUpperCase()}`);
         } else {
           conn.send({ t: 'text', s: typed });
+          pushEcho((cur) => cur + typed);
         }
       }
     }
@@ -194,7 +202,7 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
         </Pressable>
 
         <View style={{ flex: 1 }}>
-          <Trackpad conn={conn} settings={settings} takeMods={takeMods} />
+          <Trackpad conn={conn} settings={settings} takeMods={takeMods} echo={echo} />
           {status !== 'connected' ? (
             <View style={s.overlay}>
               {status === 'bad_pin' ? (
@@ -241,7 +249,10 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
           onChangeText={onChangeText}
           // 'visible-password' turns off Android word prediction, so each key arrives immediately
           keyboardType={Platform.OS === 'android' ? 'visible-password' : 'default'}
-          onSubmitEditing={() => conn.key('enter', takeMods())}
+          onSubmitEditing={() => {
+            conn.key('enter', takeMods());
+            setEcho('');
+          }}
           submitBehavior="submit"
           autoCorrect={false}
           autoCapitalize="none"

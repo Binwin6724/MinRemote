@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import React, { useMemo, useRef, useState } from 'react';
-import { GestureResponderEvent, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, GestureResponderEvent, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Connection } from '../connection';
 import type { Settings } from '../storage';
 import { C } from '../theme';
@@ -16,7 +16,33 @@ type Props = {
   settings: Settings;
   /** Modifier keys latched in the modifier bar, applied to the next click. */
   takeMods: () => string[];
+  /** Recently typed text, echoed in the middle of the pad. */
+  echo?: string;
 };
+
+const ECHO_VISIBLE_MS = 2500;
+
+/** Shows the latest typed text, then fades it out when typing stops. */
+function TypedEcho({ text }: { text: string }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!text) {
+      opacity.setValue(0);
+      return;
+    }
+    opacity.stopAnimation();
+    opacity.setValue(1);
+    const t = setTimeout(() => {
+      Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver: true }).start();
+    }, ECHO_VISIBLE_MS);
+    return () => clearTimeout(t);
+  }, [text, opacity]);
+  return (
+    <Animated.Text style={[s.echo, { opacity }]} numberOfLines={1} ellipsizeMode="head">
+      {text}
+    </Animated.Text>
+  );
+}
 
 function centroid(e: GestureResponderEvent) {
   const t = e.nativeEvent.touches;
@@ -37,7 +63,7 @@ function centroid(e: GestureResponderEvent) {
  * - long press then drag: click-and-drag (select / move windows)
  * Plus a scroll strip on the right and left / middle / right buttons below.
  */
-export function Trackpad({ conn, settings, takeMods }: Props) {
+export function Trackpad({ conn, settings, takeMods, echo = '' }: Props) {
   const st = useRef({
     lastX: 0,
     lastY: 0,
@@ -164,7 +190,7 @@ export function Trackpad({ conn, settings, takeMods }: Props) {
     <View style={s.wrap}>
       <View style={s.surface}>
         <View style={s.pad} {...pad.panHandlers}>
-          {dragging ? <Text style={s.hint}>Dragging… lift finger to drop</Text> : null}
+          {dragging ? <Text style={s.hint}>Dragging… lift finger to drop</Text> : <TypedEcho text={echo} />}
         </View>
         <View style={s.strip} {...strip.panHandlers}>
           <Pressable hitSlop={8} onPress={() => conn.send({ t: 'scroll', dy: 120 })}>
@@ -189,6 +215,7 @@ const s = StyleSheet.create({
   surface: { flex: 1, flexDirection: 'row' },
   pad: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   hint: { color: C.accent, fontSize: 14 },
+  echo: { color: C.text, fontSize: 24, paddingHorizontal: 20, maxWidth: '100%' },
   strip: {
     width: 52,
     justifyContent: 'space-between',
