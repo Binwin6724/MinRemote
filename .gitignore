@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+app/.expo/
+app/dist/
+app/ios/
+app/android/
+server/build/
+server/dist/
+server/build.log
