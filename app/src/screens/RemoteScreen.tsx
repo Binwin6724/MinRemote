@@ -32,7 +32,7 @@ import type { Computer, Settings } from '../storage';
 import { C } from '../theme';
 import { tick } from '../ui';
 
-type Tab = 'menu' | 'media' | 'apps' | 'browser' | 'keyboard' | 'fn' | 'mods' | 'power' | 'clipboard';
+export type Tab = 'menu' | 'media' | 'apps' | 'browser' | 'keyboard' | 'fn' | 'mods' | 'power' | 'clipboard';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const TABS: { id: Tab; icon: IconName; label: string }[] = [
@@ -56,6 +56,10 @@ type Props = {
   setSettings: (s: Settings) => void;
   onExit: () => void;
   onBadPin: (c: Computer) => void;
+  /** Demo/screenshot mode: open on this tab, with this text echoed and the modifier row shown. */
+  initialTab?: Tab | null;
+  initialEcho?: string;
+  initialMods?: boolean;
 };
 
 function KeepAwake() {
@@ -63,19 +67,19 @@ function KeepAwake() {
   return null;
 }
 
-export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin }: Props) {
+export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin, initialTab, initialEcho = '', initialMods = false }: Props) {
   const [conn] = useState(() => new Connection(computer));
   const [status, setStatus] = useState<Status>(conn.status);
   const [active, setActive] = useState<{ app: string; icon?: string }>({ app: '' });
-  const [tab, setTab] = useState<Tab | null>('keyboard');
-  const [showMods, setShowMods] = useState(false);
+  const [tab, setTab] = useState<Tab | null>(initialTab === undefined ? 'keyboard' : initialTab);
+  const [showMods, setShowMods] = useState(initialMods);
   const [latched, setLatched] = useState<string[]>([]);
   const latchedRef = useRef<string[]>([]);
   latchedRef.current = latched;
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [inputVal, setInputVal] = useState(SEED);
   // What was typed, echoed on the trackpad. Enter starts a fresh line.
-  const [echo, setEcho] = useState('');
+  const [echo, setEcho] = useState(initialEcho);
   const pushEcho = (fn: (cur: string) => string) => setEcho((cur) => fn(cur).slice(-80));
 
   useEffect(() => {
@@ -188,10 +192,9 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.header} onPress={onExit} accessibilityLabel="Switch computer">
           <MaterialCommunityIcons name="monitor-dashboard" size={22} color={C.textDim} />
-          <Text style={s.headerText} numberOfLines={1}>
-            {' '}
+          <Text style={[s.headerText, { marginLeft: 8 }]} numberOfLines={1}>
             {conn.serverName || computer.name}
-            {active.app ? ' · ' : ''}
+            {active.app ? ' · ' : ''}
           </Text>
           {active.icon ? <Image source={{ uri: `data:image/png;base64,${active.icon}` }} style={s.headerIcon} /> : null}
           <Text style={[s.headerText, { flexShrink: 1 }]} numberOfLines={1}>
@@ -202,7 +205,7 @@ export function RemoteScreen({ computer, settings, setSettings, onExit, onBadPin
         </Pressable>
 
         <View style={{ flex: 1 }}>
-          <Trackpad conn={conn} settings={settings} takeMods={takeMods} echo={echo} />
+          <Trackpad conn={conn} settings={settings} takeMods={takeMods} echo={echo} holdEcho={!!initialEcho && echo === initialEcho} />
           {status !== 'connected' ? (
             <View style={s.overlay}>
               {status === 'bad_pin' ? (

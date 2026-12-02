@@ -63,11 +63,11 @@ const s = StyleSheet.create({
   key: {
     backgroundColor: C.key,
     borderRadius: R.key,
-    margin: 4,
+    margin: 3,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderBottomWidth: 2,
     borderBottomColor: '#2b2e33',
   },

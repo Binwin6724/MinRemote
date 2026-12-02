@@ -81,6 +81,11 @@ export function MediaPanel({ conn }: { conn: Connection }) {
 // ------------------------------------------------------------------ apps / task switcher
 type App = { id: number; title: string; app: string; exe: string };
 
+// Stable colour per app for windows whose icon couldn't be read.
+const TILE_COLORS = ['#3d8bfd', '#8cc63f', '#e5534b', '#f0a030', '#9b6cf0', '#1fb5a8', '#e05aa0', '#5f7d95'];
+const tileColor = (name: string) =>
+  TILE_COLORS[Array.from(name).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % TILE_COLORS.length];
+
 export function AppsPanel({ conn }: { conn: Connection }) {
   const [apps, setApps] = useState<App[] | null>(null);
   const [icons, setIcons] = useState<Record<string, string>>({});
@@ -125,7 +130,7 @@ export function AppsPanel({ conn }: { conn: Connection }) {
           {icons[a.exe] ? (
             <Image source={{ uri: `data:image/png;base64,${icons[a.exe]}` }} style={p.appIcon} />
           ) : (
-            <View style={[p.appIcon, p.appIconFallback]}>
+            <View style={[p.appIcon, p.appIconFallback, { backgroundColor: tileColor(a.app || a.title) }]}>
               <Text style={{ color: C.text, fontSize: 20, fontWeight: '700' }}>{(a.app || a.title).slice(0, 1).toUpperCase()}</Text>
             </View>
           )}
@@ -323,17 +328,17 @@ export function FnPanel({ conn, takeMods }: { conn: Connection; takeMods: () => 
           {dual('f3', 'multiply', '*')}
         </Row>
         <Row style={{ flex: 1 }}>
-          <Key label="Insert" onPress={press('insert')} textStyle={{ fontSize: 15 }} />
-          <Key label="Home" onPress={press('home')} textStyle={{ fontSize: 15 }} />
-          <Key label="PgUp" onPress={press('pgup')} textStyle={{ fontSize: 15 }} />
+          <Key label="Insert" onPress={press('insert')} textStyle={{ fontSize: 13 }} />
+          <Key label="Home" onPress={press('home')} textStyle={{ fontSize: 13 }} />
+          <Key label="PgUp" onPress={press('pgup')} textStyle={{ fontSize: 13 }} />
           {dual('f4', 'num7', '7')}
           {dual('f5', 'num8', '8')}
           {dual('f6', 'num9', '9')}
         </Row>
         <Row style={{ flex: 1 }}>
-          <Key label="Delete" onPress={press('delete')} textStyle={{ fontSize: 15 }} />
-          <Key label="End" onPress={press('end')} textStyle={{ fontSize: 15 }} />
-          <Key label="PgDn" onPress={press('pgdn')} textStyle={{ fontSize: 15 }} />
+          <Key label="Delete" onPress={press('delete')} textStyle={{ fontSize: 13 }} />
+          <Key label="End" onPress={press('end')} textStyle={{ fontSize: 13 }} />
+          <Key label="PgDn" onPress={press('pgdn')} textStyle={{ fontSize: 13 }} />
           {dual('f7', 'num4', '4')}
           {dual('f8', 'num5', '5')}
           {dual('f9', 'num6', '6')}
@@ -358,7 +363,7 @@ export function FnPanel({ conn, takeMods }: { conn: Connection; takeMods: () => 
         <Key label="-" onPress={press('subtract')} />
         <Key label="+" onPress={press('add')} />
         <Key label="=" onPress={press('equals')} />
-        <Key flex={2} label="return" sub="enter" onPress={press('enter')} textStyle={{ fontSize: 15 }} />
+        <Key flex={2} label="return" sub="enter" onPress={press('enter')} textStyle={{ fontSize: 13 }} />
       </View>
     </View>
   );
@@ -543,7 +548,7 @@ const p = StyleSheet.create({
   },
   fnToggle: { color: C.textDim, fontSize: 11, fontWeight: '800' },
   grid2: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center' },
-  big: { width: '50%', alignItems: 'center', paddingVertical: 18, borderRadius: R.card },
+  big: { width: '33.3%', alignItems: 'center', paddingVertical: 16, borderRadius: R.card },
   bigLabel: { color: C.text, fontSize: 17, marginTop: 10 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
   modal: { backgroundColor: C.surface, borderRadius: R.card, padding: 20 },

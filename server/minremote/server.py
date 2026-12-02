@@ -248,8 +248,15 @@ def save_config(cfg: dict) -> None:
     CONFIG_PATH.write_text(json.dumps(cfg, indent=2), "utf-8")
 
 
+def advertised_ips(cfg: dict) -> list[str]:
+    """Addresses to show / put in the QR code. Set "host" in config.json to pick one
+    (useful when VPN or virtual adapters make auto-detection choose the wrong one)."""
+    host = str(cfg.get("host") or "").strip()
+    return [host] if host else local_ips()
+
+
 def pairing_link(cfg: dict, port: int, ip: str | None = None) -> str:
-    ip = ip or local_ips()[0]
+    ip = ip or advertised_ips(cfg)[0]
     return f"minremote://connect?host={ip}&port={port}&pin={cfg['pin']}&name={urllib.parse.quote(cfg['name'])}"
 
 
@@ -302,7 +309,7 @@ class BackgroundServer:
 
 
 def print_banner(cfg: dict, port: int) -> None:
-    ips = local_ips()
+    ips = advertised_ips(cfg)
     link = pairing_link(cfg, port, ips[0])
     print()
     print("  MinRemote server", VERSION)

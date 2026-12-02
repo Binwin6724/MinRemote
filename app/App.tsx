@@ -1,12 +1,35 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ComputersScreen } from './src/screens/ComputersScreen';
-import { RemoteScreen } from './src/screens/RemoteScreen';
+import { RemoteScreen, Tab } from './src/screens/RemoteScreen';
 import { Computer, DEFAULT_SETTINGS, Settings, store } from './src/storage';
 import { C } from './src/theme';
 import { setHapticsEnabled } from './src/ui';
+
+/**
+ * Web-only demo with sample data, used for README screenshots:
+ *   ?demo=list                    computers screen
+ *   ?demo&tab=media               remote on a tab (menu, media, apps, browser, fn, power, clipboard, none)
+ *   ?demo&tab=none&echo=Hello     trackpad with typed text     &mods=1 shows the modifier row
+ */
+const DEMO = (() => {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const q = new URLSearchParams(window.location.search);
+  if (!q.has('demo')) return null;
+  const tab = q.get('tab');
+  return {
+    list: q.get('demo') === 'list',
+    tab: (tab === 'none' ? null : tab ?? null) as Tab | null,
+    echo: q.get('echo') ?? '',
+    mods: q.get('mods') === '1',
+  };
+})();
+const DEMO_PCS: Computer[] = [
+  { id: 'd1', name: 'My Laptop', host: '192.168.1.20', port: 8765, pin: '000000', demo: true },
+  { id: 'd2', name: 'Living room PC', host: '192.168.1.42', port: 8765, pin: '000000', demo: true },
+];
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -18,7 +41,8 @@ export default function App() {
   useEffect(() => {
     (async () => {
       const [cs, st] = await Promise.all([store.computers(), store.settings()]);
-      setComputers(cs);
+      setComputers(DEMO ? DEMO_PCS : cs);
+      if (DEMO && !DEMO.list) setCurrent(DEMO_PCS[0]);
       setSettingsState(st);
       setHapticsEnabled(st.haptics);
       setReady(true);
@@ -54,7 +78,15 @@ export default function App() {
           <ActivityIndicator color={C.accent} />
         </View>
       ) : current ? (
-        <RemoteScreen key={current.id} computer={current} settings={settings} setSettings={setSettings} onExit={onExit} onBadPin={onBadPin} />
+        <RemoteScreen
+          key={current.id}
+          computer={current}
+          settings={settings}
+          setSettings={setSettings}
+          onExit={onExit}
+          onBadPin={onBadPin}
+          {...(DEMO ? { initialTab: DEMO.tab, initialEcho: DEMO.echo, initialMods: DEMO.mods } : {})}
+        />
       ) : (
         <ComputersScreen
           computers={computers}

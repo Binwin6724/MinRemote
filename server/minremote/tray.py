@@ -200,7 +200,7 @@ class TrayApp:
             return
         for c in self.body.winfo_children():
             c.destroy()
-        ips = core.local_ips()
+        ips = core.advertised_ips(self.cfg)
         b = self.body
         tk.Label(b, text="Pair your phone", bg=BG, fg=TEXT, font=("Segoe UI Semibold", 17)).pack(anchor="w")
         tk.Label(b, text="In the MinRemote app, tap the QR icon and scan this code.", bg=BG, fg=DIM,
@@ -248,7 +248,11 @@ class TrayApp:
 
 
 def single_instance() -> bool:
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\MinRemoteTrayMutex")
+    # one instance per config file (MINREMOTE_CONFIG lets a second profile run side by side)
+    import hashlib
+
+    tag = hashlib.sha1(str(core.CONFIG_PATH).lower().encode()).hexdigest()[:12]
+    ctypes.windll.kernel32.CreateMutexW(None, False, f"Local\\MinRemoteTray-{tag}")
     return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
 
 

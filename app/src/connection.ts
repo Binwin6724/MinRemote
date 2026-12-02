@@ -22,8 +22,28 @@ export class Connection {
   private pendY = 0;
   private flushScheduled = false;
 
+  private demo = false;
+
   constructor(private pc: Computer) {
+    if (pc.demo) {
+      // Demo mode: no network, answers with sample data (used for the web preview and README screenshots).
+      this.demo = true;
+      this.serverName = pc.name;
+      this.status = 'connected';
+      setTimeout(() => this.emit({ t: 'active', app: 'Google Chrome', title: 'MinRemote - GitHub' }), 200);
+      return;
+    }
     this.open();
+  }
+
+  private emit(m: ServerMsg) {
+    this.listeners.forEach((l) => l(m));
+  }
+
+  private demoReply(m: ServerMsg) {
+    if (m.t === 'apps') setTimeout(() => this.emit({ t: 'apps', list: DEMO_APPS }), 80);
+    if (m.t === 'clip_get') setTimeout(() => this.emit({ t: 'clip', s: 'Copied on the laptop' }), 80);
+    if (m.t === 'clip_set') setTimeout(() => this.emit({ t: 'clip_set_ok' }), 80);
   }
 
   private setStatus(s: Status) {
@@ -96,6 +116,7 @@ export class Connection {
   }
 
   send(msg: ServerMsg) {
+    if (this.demo) return this.demoReply(msg);
     if (this.ws && this.ws.readyState === WebSocket.OPEN && this.status === 'connected') {
       this.ws.send(JSON.stringify(msg));
     }
@@ -122,6 +143,17 @@ export class Connection {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+const DEMO_APPS = [
+  ['Google Chrome', 'MinRemote - GitHub'],
+  ['Spotify', 'Spotify Premium'],
+  ['Visual Studio Code', 'App.tsx - MinRemote'],
+  ['Windows Explorer', 'Downloads'],
+  ['Slack', 'general | MinLabz'],
+  ['Microsoft Word', 'Notes.docx'],
+  ['VLC media player', 'Holiday video.mp4'],
+  ['Steam', 'Library'],
+].map(([app, title], i) => ({ id: i + 1, app, title, exe: '' }));
 
 /** Asks a host whether a MinRemote server is listening there. */
 export async function probe(host: string, port: number, timeoutMs = 1500): Promise<{ name: string } | null> {

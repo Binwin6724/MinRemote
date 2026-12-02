@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type Computer = { id: string; name: string; host: string; port: number; pin: string };
+export type Computer = { id: string; name: string; host: string; port: number; pin: string; demo?: boolean };
 export type Bookmark = { id: string; title: string; url: string };
 export type Settings = {
   sensitivity: number; // pointer speed multiplier

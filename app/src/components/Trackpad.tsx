@@ -18,12 +18,14 @@ type Props = {
   takeMods: () => string[];
   /** Recently typed text, echoed in the middle of the pad. */
   echo?: string;
+  /** Keep the echo on screen instead of fading it (demo screenshots). */
+  holdEcho?: boolean;
 };
 
 const ECHO_VISIBLE_MS = 2500;
 
 /** Shows the latest typed text, then fades it out when typing stops. */
-function TypedEcho({ text }: { text: string }) {
+function TypedEcho({ text, hold }: { text: string; hold?: boolean }) {
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!text) {
@@ -32,11 +34,12 @@ function TypedEcho({ text }: { text: string }) {
     }
     opacity.stopAnimation();
     opacity.setValue(1);
+    if (hold) return;
     const t = setTimeout(() => {
       Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver: true }).start();
     }, ECHO_VISIBLE_MS);
     return () => clearTimeout(t);
-  }, [text, opacity]);
+  }, [text, opacity, hold]);
   return (
     <Animated.Text style={[s.echo, { opacity }]} numberOfLines={1} ellipsizeMode="head">
       {text}
@@ -63,7 +66,7 @@ function centroid(e: GestureResponderEvent) {
  * - long press then drag: click-and-drag (select / move windows)
  * Plus a scroll strip on the right and left / middle / right buttons below.
  */
-export function Trackpad({ conn, settings, takeMods, echo = '' }: Props) {
+export function Trackpad({ conn, settings, takeMods, echo = '', holdEcho }: Props) {
   const st = useRef({
     lastX: 0,
     lastY: 0,
@@ -190,7 +193,7 @@ export function Trackpad({ conn, settings, takeMods, echo = '' }: Props) {
     <View style={s.wrap}>
       <View style={s.surface}>
         <View style={s.pad} {...pad.panHandlers}>
-          {dragging ? <Text style={s.hint}>Dragging… lift finger to drop</Text> : <TypedEcho text={echo} />}
+          {dragging ? <Text style={s.hint}>Dragging… lift finger to drop</Text> : <TypedEcho text={echo} hold={holdEcho} />}
         </View>
         <View style={s.strip} {...strip.panHandlers}>
           <Pressable hitSlop={8} onPress={() => conn.send({ t: 'scroll', dy: 120 })}>
