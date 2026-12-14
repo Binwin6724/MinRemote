@@ -10,16 +10,17 @@
     "backgroundColor": "#16181b",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.minremote.app",
+      "bundleIdentifier": "com.minlabz.minremote",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "MinRemote finds and controls computers on your Wi-Fi network.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
-      "package": "com.minremote.app",
+      "package": "com.minlabz.minremote",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#16181b",
@@ -30,7 +31,8 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA"
-      ]
+      ],
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
