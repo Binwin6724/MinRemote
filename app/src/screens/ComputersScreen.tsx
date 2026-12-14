@@ -30,6 +30,7 @@ type Props = {
 };
 
 type Draft = { id?: string; name: string; host: string; port: string; pin: string };
+const DEMO_COMPUTER: Computer = { id: 'demo', name: 'Demo PC', host: '192.168.1.20', port: DEFAULT_PORT, pin: '', demo: true };
 const emptyDraft: Draft = { name: '', host: '', port: String(DEFAULT_PORT), pin: '' };
 
 export function ComputersScreen({ computers, setComputers, onConnect, pendingLink, clearPendingLink }: Props) {
@@ -194,10 +195,21 @@ export function ComputersScreen({ computers, setComputers, onConnect, pendingLin
             {scanning && !newFound.length ? <ActivityIndicator color={C.accent} style={{ marginTop: 12 }} /> : null}
             {!scanning && !newFound.length ? (
               <Text style={s.help}>
-                No new computers found. Run the MinRemote server on your laptop, then scan its QR code with the
-                button above, or tap + to enter its address and PIN.
+                No new computers found. Install MinRemote for Windows on your laptop (github.com/Binwin6724/MinRemote),
+                then scan its QR code with the button above, or tap + to enter its address and PIN.
               </Text>
             ) : null}
+            <Pressable
+              style={({ pressed }) => [s.demoBtn, pressed && { opacity: 0.7 }]}
+              onPress={() => onConnect(DEMO_COMPUTER)}
+              accessibilityLabel="Try the demo"
+            >
+              <Ionicons name="play-circle-outline" size={22} color={C.accent} />
+              <View style={{ marginLeft: 10, flex: 1 }}>
+                <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }}>Try the demo</Text>
+                <Text style={s.cardSub}>Look around the remote with sample data, no computer needed</Text>
+              </View>
+            </Pressable>
           </View>
         }
       />
@@ -324,6 +336,16 @@ const s = StyleSheet.create({
   cardTitle: { color: C.text, fontSize: 17, fontWeight: '600' },
   cardSub: { color: C.textDim, fontSize: 13, marginTop: 2 },
   help: { color: C.textDim, fontSize: 14, lineHeight: 20, marginTop: 8 },
+  demoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: C.border,
+    borderStyle: 'dashed',
+    borderRadius: R.card,
+    padding: 14,
+    marginTop: 24,
+  },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
   modal: { backgroundColor: C.surface, borderRadius: R.card, padding: 20 },
   modalTitle: { color: C.text, fontSize: 20, fontWeight: '700', marginBottom: 16 },
