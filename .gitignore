@@ -9,3 +9,4 @@ app/android/
 server/build/
 server/dist/
 server/build.log
+app/dist-apk/

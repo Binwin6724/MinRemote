@@ -84,16 +84,21 @@ Get it from the **[latest release](https://github.com/Binwin6724/MinRemote/relea
 |---|---|
 | `MinRemote-Setup.exe` | Installer: Start menu shortcut, optional start with Windows, firewall rule, uninstaller. |
 | `MinRemote-portable.exe` | Single file, nothing to install. |
+| `MinRemote.apk` | The Android phone app (see step 2). |
 
 1. Run it. The installer isn't code-signed yet, so SmartScreen may warn: *More info ▸ Run anyway*.
 2. MinRemote opens its **pairing window** and then lives in the **system tray** (next to the clock). Double-click the tray icon to show the pairing window again.
 3. If Windows asks whether MinRemote may use the network, allow **Private networks**. (The installer can add this rule for you.) Your Wi-Fi should be set to *Private* in Windows settings.
 
-### 2. The phone app (iPhone & Android)
+### 2. The phone app
 
-The phone app isn't in the App Store or Google Play yet. Until then, run it with the free **Expo Go** app:
+**Android:** download `MinRemote.apk` from the **[latest release](https://github.com/Binwin6724/MinRemote/releases/latest)** on your phone and open it.
+Android asks to allow installing apps from your browser or Files app the first time: *Settings ▸ Allow from this source*, then **Install**.
+If Play Protect warns about an unknown app, tap *More details ▸ Install anyway* (the APK is built and signed on Expo's build service but isn't on Google Play yet).
 
-1. Install **Expo Go** from the App Store or Google Play.
+**iPhone:** iOS only installs apps from the App Store, TestFlight, or builds signed with a paid Apple Developer account, so for now run MinRemote with the free **Expo Go** app:
+
+1. Install **Expo Go** from the App Store.
 2. On a computer with Node.js 20+:
    ```bash
    git clone https://github.com/Binwin6724/MinRemote.git
@@ -101,7 +106,7 @@ The phone app isn't in the App Store or Google Play yet. Until then, run it with
    npm install
    npx expo start
    ```
-3. Scan the QR code it prints: with the **Camera** app on iPhone, or from inside **Expo Go** on Android.
+3. Scan the QR code it prints with the iPhone **Camera** app.
 
 ### 3. Pair
 
@@ -152,11 +157,13 @@ npx expo start              # run in Expo Go
 npx tsc --noEmit            # type-check
 ```
 
-Installable builds use Expo's cloud build service (no Android Studio or Xcode needed):
+Installable builds use Expo's cloud build service (EAS), so no Android Studio or Xcode is needed. Profiles are in `app/eas.json`:
 
 ```bash
-npx eas-cli@latest build --platform android --profile preview   # → .apk
-npx eas-cli@latest build --platform ios                         # needs an Apple Developer account
+npx eas-cli@latest build --platform android --profile preview        # → APK to install directly
+npx eas-cli@latest build --platform android --profile production     # → .aab for Google Play
+npx eas-cli@latest build --platform ios --profile preview            # → .ipa (needs an Apple Developer account)
+npx eas-cli@latest build --platform ios --profile ios-simulator      # → .app for the iOS Simulator (no account)
 ```
 
 **Screenshots**
@@ -183,7 +190,7 @@ docs/               Protocol, images
 
 ## Honest notes
 
-- **The phone app isn't in the stores yet.** It runs through Expo Go today; App Store / Google Play builds are next.
+- **Not in the app stores yet.** Android installs from the APK; iPhone runs through Expo Go until there's an App Store / TestFlight build (that needs a paid Apple Developer account).
 - **Windows is the main target.** On macOS and Linux the console server (`run_server.py`) handles mouse, keyboard, text and media keys, but not the app list, the active-app header or the tray app.
 - **LAN only, not encrypted.** Traffic stays on your Wi-Fi but isn't encrypted. Keep the PIN private and don't forward port 8765 to the internet.
 - **Unsigned installer.** Windows SmartScreen warns until the exe is code-signed.
